@@ -5,6 +5,7 @@
 #include "collab/CollabUi.hpp"
 #include "common/AppContext.hpp"
 #include "common/Preferences.hpp"
+#include "common/ProjectUi.hpp"
 #include "common/Theme.hpp"
 #include "core/CrashHandler.hpp"
 #include "core/Log.hpp"
