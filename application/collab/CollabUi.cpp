@@ -11,6 +11,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -19,6 +20,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QSettings>
 #include <QFileInfo>
 #include <QSpinBox>
@@ -136,7 +138,17 @@ QStringList lanAddresses() {
 
 HostSessionDialog::HostSessionDialog(const QString& projectName, QWidget* parent) : QDialog(parent) {
     setWindowTitle(tr("Host a Live Session"));
-    setMinimumWidth(520);
+    if (auto* scr = QGuiApplication::primaryScreen()) {
+        const QRect avail = scr->availableGeometry();
+        if (avail.width() < 760) {
+            setMinimumWidth(std::min(300, avail.width() - 16));
+            resize(std::max(300, avail.width() - 16), 340);
+        } else {
+            setMinimumWidth(520);
+        }
+    } else {
+        setMinimumWidth(520);
+    }
     const CollabPreferences prefs = CollabPreferences::load();
 
     auto* layout = new QVBoxLayout(this);
@@ -232,7 +244,17 @@ void HostSessionDialog::accept() {
 
 JoinSessionDialog::JoinSessionDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle(tr("Join a Live Session"));
-    setMinimumWidth(460);
+    if (auto* scr = QGuiApplication::primaryScreen()) {
+        const QRect avail = scr->availableGeometry();
+        if (avail.width() < 760) {
+            setMinimumWidth(std::min(300, avail.width() - 16));
+            resize(std::max(300, avail.width() - 16), 340);
+        } else {
+            setMinimumWidth(460);
+        }
+    } else {
+        setMinimumWidth(460);
+    }
     const CollabPreferences prefs = CollabPreferences::load();
 
     auto* layout = new QVBoxLayout(this);

@@ -36,13 +36,12 @@ constexpr QSize kPreviewSize{224, 126};
 
 NewProjectDialog::NewProjectDialog(AppContext& app, QWidget* parent) : QDialog(parent), app_(app) {
     setWindowTitle(tr("New Project"));
-    const QSize avail = screen() ? screen()->availableGeometry().size()
-                                 : (QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->availableGeometry().size()
-                                                                     : QSize(1280, 720));
+    const QSize avail = QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->availableGeometry().size()
+                                                         : QSize(1280, 720);
     const bool compact = avail.width() < 760;
     if (compact) {
-        setMinimumSize(300, 380);
-        resize(std::max(300, avail.width() - 16), std::max(380, avail.height() - 32));
+        setMinimumSize(280, 340);
+        resize(std::max(280, avail.width() - 16), std::max(340, avail.height() - 32));
     } else {
         resize(820, 560);
     }
@@ -96,7 +95,6 @@ NewProjectDialog::NewProjectDialog(AppContext& app, QWidget* parent) : QDialog(p
     templates_->setWrapping(false);
     templates_->setFixedHeight(kPreviewSize.height() + 64);
     templates_->setSpacing(4);
-    QScroller::grabGesture(templates_->viewport(), QScroller::TouchGesture);
     templates_->setStyleSheet(QStringLiteral("QListWidget { background: transparent; } "
                                              "QListWidget::item { border-radius: 8px; padding: 6px; color: #d7dae0; } "
                                              "QListWidget::item:selected { background: #233a63; border: 1px solid #4f8cff; }"));
@@ -219,24 +217,28 @@ void NewProjectDialog::updateState() {
 void NewProjectDialog::renderPreviews() {
     render::Renderer* renderer = app_.renderer();
     if (renderer == nullptr) return;  // placeholders stay; the reason is logged
-    for (int row = 0; row < templates_->count(); ++row) {
-        QListWidgetItem* item = templates_->item(row);
-        auto scene = createTemplateScene(static_cast<ProjectTemplate>(item->data(Qt::UserRole).toInt()));
-        scene->updateWorldTransforms();
-        const float aspect = static_cast<float>(kPreviewSize.width()) / kPreviewSize.height();
-        auto image = renderer->capture(*scene, sceneCameraView(*scene, aspect),
-                                       {static_cast<std::uint32_t>(kPreviewSize.width() * 2),
-                                        static_cast<std::uint32_t>(kPreviewSize.height() * 2)},
-                                       {});
-        if (!image) {
-            log::warn("Hub", "template preview failed: {}", image.error().message);
-            continue;
+    try {
+        for (int row = 0; row < templates_->count(); ++row) {
+            QListWidgetItem* item = templates_->item(row);
+            auto scene = createTemplateScene(static_cast<ProjectTemplate>(item->data(Qt::UserRole).toInt()));
+            scene->updateWorldTransforms();
+            const float aspect = static_cast<float>(kPreviewSize.width()) / kPreviewSize.height();
+            auto image = renderer->capture(*scene, sceneCameraView(*scene, aspect),
+                                           {static_cast<std::uint32_t>(kPreviewSize.width() * 2),
+                                            static_cast<std::uint32_t>(kPreviewSize.height() * 2)},
+                                           {});
+            if (!image) {
+                log::warn("Hub", "template preview failed: {}", image.error().message);
+                continue;
+            }
+            const QImage qimg = QImage(image->rgba.data(), static_cast<int>(image->width), static_cast<int>(image->height),
+                                       QImage::Format_RGBA8888)
+                                    .copy();
+            previews_[item->data(Qt::UserRole).toInt()] = qimg;
+            item->setIcon(QIcon(QPixmap::fromImage(qimg).scaled(kPreviewSize, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
         }
-        const QImage qimg = QImage(image->rgba.data(), static_cast<int>(image->width), static_cast<int>(image->height),
-                                   QImage::Format_RGBA8888)
-                                .copy();
-        previews_[item->data(Qt::UserRole).toInt()] = qimg;
-        item->setIcon(QIcon(QPixmap::fromImage(qimg).scaled(kPreviewSize, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+    } catch (const std::exception& e) {
+        log::warn("Hub", "template preview skipped: {}", e.what());
     }
 }
 

@@ -8,6 +8,7 @@
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLinearGradient>
@@ -17,6 +18,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QVBoxLayout>
 
 namespace lumora::app {
@@ -76,7 +78,17 @@ QString relativeTimeString(qint64 unixSeconds) {
 
 ProjectSettingsDialog::ProjectSettingsDialog(Project& project, QWidget* parent) : QDialog(parent), project_(project) {
     setWindowTitle(tr("Project Settings"));
-    setMinimumWidth(520);
+    if (auto* scr = QGuiApplication::primaryScreen()) {
+        const QRect avail = scr->availableGeometry();
+        if (avail.width() < 760) {
+            setMinimumWidth(std::min(300, avail.width() - 16));
+            resize(std::max(300, avail.width() - 16), 340);
+        } else {
+            setMinimumWidth(520);
+        }
+    } else {
+        setMinimumWidth(520);
+    }
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 20, 20, 16);
     layout->setSpacing(14);
